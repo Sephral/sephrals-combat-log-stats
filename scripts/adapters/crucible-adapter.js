@@ -179,9 +179,15 @@ export class CrucibleSystemAdapter extends GenericSystemAdapter {
         entry.resources[resource] = (entry.resources[resource] ?? 0) + delta;
         if (change.damageType && !change.restoration) entry.damageTypes.add(String(change.damageType));
       }
+      const present = currentStatuses(event.target);
       for (const effect of event.effects ?? []) {
         if (effect?._action === "delete") continue;
-        for (const status of effect?.statuses ?? []) entry.statuses.add(String(status));
+        for (const status of effect?.statuses ?? []) {
+          // An update keeps the statuses it lists: Crucible 0.12 removes Unaware from a mixed effect that way, so only
+          // statuses the target does not have yet are applied by the action
+          if (effect?._action === "update" && present?.has(String(status))) continue;
+          entry.statuses.add(String(status));
+        }
       }
       const roll = Number.isInteger(event.rollIndex) ? rolls[event.rollIndex] : null;
       if (event.isCriticalSuccess || roll?.isCriticalSuccess === true) entry.isCritical = true;
@@ -264,6 +270,20 @@ function actionKindFor(action) {
 }
 
 // Unlinked tokens have synthetic actors: "Scene.a.Token.b.Actor.c" belongs to the token "Scene.a.Token.b".
+/**
+ * The statuses an actor has right now, by its UUID, or null when it cannot be found here.
+ * @param {string} uuid
+ * @returns {Set<string>|null}
+ */
+function currentStatuses(uuid) {
+  try {
+    const actor = (typeof fromUuidSync === "function") ? fromUuidSync(uuid) : null;
+    return (actor?.statuses instanceof Set) ? actor.statuses : null;
+  } catch {
+    return null;
+  }
+}
+
 function tokenUuidFromActorUuid(uuid) {
   const match = /^(Scene\.[^.]+\.Token\.[^.]+)\.Actor\./.exec(String(uuid ?? ""));
   return match ? match[1] : "";

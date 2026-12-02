@@ -205,3 +205,30 @@ test("pool helpers", () => {
   assert.equal(__test__.poolState("health", 0, 30, 30, true), "dead");
   assert.equal(__test__.poolState("morale", 5, 0, 30, true), "");
 });
+
+test("Crucible 0.12: an update that only removes Unaware does not count the statuses it keeps as applied", () => {
+  const orc = { statuses: new Set(["unaware", "frightened"]) };
+  globalThis.fromUuidSync = (uuid) => (uuid === "Actor.orc" ? orc : null);
+  try {
+    const message = {
+      rolls: [],
+      flags: {
+        crucible: {
+          actor: "Actor.hero",
+          action: { id: "strike", name: "Strike", tags: ["melee"] },
+          events: [
+            { type: "strike", target: "Actor.orc", resources: [{ resource: "health", delta: -4 }], effects: [{ statuses: ["bleeding"] }] },
+            // Crucible's #expireUnaware: the effect keeps "frightened" and drops "unaware"
+            { type: "effect", target: "Actor.orc", resources: [], effects: [{ _id: "e1", _action: "update", statuses: ["frightened"] }] },
+            // An update that adds a status the target does not have yet still counts
+            { type: "effect", target: "Actor.orc", resources: [], effects: [{ _id: "e2", _action: "update", statuses: ["frightened", "slowed"] }] }
+          ]
+        }
+      }
+    };
+    const planned = adapter.extractPlannedAction(message);
+    assert.deepEqual(planned.outcomes[0].statuses.sort(), ["bleeding", "slowed"]);
+  } finally {
+    delete globalThis.fromUuidSync;
+  }
+});
