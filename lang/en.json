@@ -704,5 +704,12 @@
   "SCLS.Sample.DiscordSession": "Session report for Discord",
   "SCLS.Sample.Markdown": "Export as Markdown",
   "SCLS.Sample.Questions": "Questions",
-  "SCLS.Sample.ShareImage": "Picture of the fight"
+  "SCLS.Sample.ShareImage": "Picture of the fight",
+  "SCLS.Tips.offCombat": "Damage and healing between fights are logged too. Find them under \"Sessions\".",
+  "SCLS.Tips.sessionPost": "\"Post to Chat\" under \"Sessions\" puts the whole evening into the chat as one summary.",
+  "SCLS.Tips.discord": "\"Copy for Discord\" turns a fight into ready text for your server, in several parts if it is long.",
+  "SCLS.Tips.journal": "\"Create Journal Report\" in the Sharing tab saves a fight as a journal entry your players can read later.",
+  "SCLS.Tips.image": "\"Copy as image\" in the summary puts the fight on the clipboard as a picture, ready for Discord.",
+  "SCLS.Tips.endCard": "The card at the end of a fight is for you first. \"Share with players\" puts it into the chat for everyone.",
+  "SCLS.Sample.Tips": "Tips (Did you know?)"
 }

@@ -13,6 +13,7 @@ import { NIGHT_PREFIX, allEvents, entriesSince } from "../services/offcombat-log
 import { sessionPanel } from "./session-panel.js";
 import { canPostImage, runShareImage } from "../services/share-image-actions.js";
 import { countFeature } from "../usage.mjs";
+import { renderTip, tipUsed } from "../tips.mjs";
 import { roundStories } from "../services/round-story.js";
 import { countRoundStory } from "../services/story-usage.js";
 import {
@@ -339,6 +340,7 @@ export class CombatLogApp extends foundry.applications.api.ApplicationV2 {
 
   async _onRender(context, options) {
     await super._onRender(context, options);
+    renderTip(this.element.querySelector(".window-content"), MODULE_ID, { app: this });
     for (const panel of this.element.querySelectorAll("[data-panel]")) panel.hidden = panel.dataset.panel !== this.activeTab;
     for (const element of this.element.querySelectorAll("[data-detail-only]")) element.hidden = OVERVIEW_TABS.includes(this.activeTab);
     applyButtonTooltips(this.element.closest(".scls-window") ?? this.element);
@@ -446,6 +448,7 @@ export class CombatLogApp extends foundry.applications.api.ApplicationV2 {
 
   static async #onTab(_event, target) {
     this.activeTab = target.dataset.tab;
+    if (this.activeTab === "sessions" && !this.isSample) tipUsed(MODULE_ID, "offCombatOpened");
     await this.render();
   }
 
@@ -489,6 +492,7 @@ export class CombatLogApp extends foundry.applications.api.ApplicationV2 {
     if (!report || typeof ChatMessageClass?.create !== "function") return;
     await ChatMessageClass.create({ content: renderSessionHtml(report), speaker: ChatMessageClass.getSpeaker?.() ?? {}, whisper: [] });
     countFeature(MODULE_ID, "sessionShared");
+    tipUsed(MODULE_ID, "sessionShared");
     ui.notifications?.info(localize("SCLS.Notification.SessionPosted"));
   }
 
@@ -497,6 +501,7 @@ export class CombatLogApp extends foundry.applications.api.ApplicationV2 {
     if (!report) return;
     const messages = sessionDiscordMessages(report);
     countFeature(MODULE_ID, "sessionShared");
+    tipUsed(MODULE_ID, "sessionShared");
     if (messages.length > 1) {
       await showDiscordParts(messages);
       return;
@@ -607,7 +612,10 @@ export class CombatLogApp extends foundry.applications.api.ApplicationV2 {
     if (!log) return;
     applyReportSettings(log, new FormData(target.closest("form")));
     const entry = await this.playerReports.createJournalReport(log);
-    if (entry) countFeature(MODULE_ID, "journalReport");
+    if (entry) {
+      countFeature(MODULE_ID, "journalReport");
+      tipUsed(MODULE_ID, "journalReport");
+    }
     await this.saveLog(log);
     if (entry) {
       ui.notifications?.info(format("SCLS.Notification.JournalCreated", { name: entry.name ?? log.title }));
@@ -622,6 +630,7 @@ export class CombatLogApp extends foundry.applications.api.ApplicationV2 {
     const shareSettings = reportSettingsFromForm(log, new FormData(target.closest("form")));
     const messages = this.playerReports.discordMessages(log, { shareSettings });
     countFeature(MODULE_ID, "discordCopied");
+    tipUsed(MODULE_ID, "discordCopied");
     if (messages.length > 1) {
       await showDiscordParts(messages);
       return;

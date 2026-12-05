@@ -1,6 +1,7 @@
 import { MODULE_ID, SETTINGS } from "../constants.js";
 import { getSetting } from "../settings.js";
 import { countFeature } from "../usage.mjs";
+import { tipUsed } from "../tips.mjs";
 import { escapeHtml, localize } from "../utils.js";
 import { isAbsoluteUrl, isTheForge, withTimeout } from "./persistence-service.js";
 import { renderShareImage, shareImageFileName } from "./share-image.js";
@@ -68,6 +69,7 @@ export async function copyFightImage(log, options = {}) {
     try {
       await navigator.clipboard.write([new ClipboardItem({ "image/png": drawing })]);
       countFeature(MODULE_ID, "imageCopied");
+      tipUsed(MODULE_ID, "imageCopied");
       notify("info", "SCLS.ShareImage.Copied");
       return "copied";
     } catch (error) {

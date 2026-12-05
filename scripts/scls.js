@@ -13,6 +13,8 @@ import { getSetting, registerSettings } from "./settings.js";
 import { noticeNewVersions, runSelfTest } from "./selftest.js";
 import { isGM, isTrackingGM, loadModuleTranslations, localize, registerTemplateHelpers } from "./utils.js";
 import { countFeature, markUsed, registerUsage } from "./usage.mjs";
+import { registerTips, tipUsed } from "./tips.mjs";
+import { logTips } from "./log-tips.js";
 import { registerDangerBar } from "./danger-bar.js";
 import { sampleWindows } from "./sample-windows.js";
 
@@ -207,6 +209,7 @@ function wireEndCardOutside(message, root) {
   button.addEventListener("click", (event) => {
     event.preventDefault();
     countFeature(MODULE_ID, "offCombatOpened");
+    tipUsed(MODULE_ID, "offCombatOpened");
     openCombatLog(button.dataset.sclsLogId || message?.getFlag?.(MODULE_ID, "endCard")?.logId || null, { tab: "sessions", outside: true });
   });
 }
@@ -268,6 +271,7 @@ function wireEndCardShare(message, root) {
         return;
       }
       countFeature(MODULE_ID, "endCardShared");
+      tipUsed(MODULE_ID, "endCardShared");
       markShared();
       await message?.setFlag?.(MODULE_ID, "endCard.shared", true);
       ui.notifications.info(localize("SCLS.Notification.EndCardShared"));
@@ -307,6 +311,7 @@ function applyPlayerAccessChange() {
 
 Hooks.once("init", () => {
   registerHubModule({ moduleId: MODULE_ID, tested: TESTED_VERSIONS });
+  registerTips(MODULE_ID, logTips());
   registerSettings();
   registerDebug(() => combatLogService);
   registerUsage(MODULE_ID, {

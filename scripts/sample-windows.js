@@ -15,6 +15,7 @@ import { renderMarkdownExport } from "./services/export-service.js";
 import { renderShareImage } from "./services/share-image.js";
 import { KINDS } from "./services/offcombat-log.js";
 import { cloneData, escapeHtml, format, localize } from "./utils.js";
+import { tipListHtml } from "./tips.mjs";
 import { markSample, openSampleChat, openSampleDialog, openSampleHtml, openSampleText, sampleActions, sampleBlocked, sampleCast, sampleId, sampleText } from "./samples.mjs";
 
 // Ids of the sample fights start with this; the round story counter skips them (story-usage.js).
@@ -404,6 +405,10 @@ export function sampleWindows(real = null) {
       open: () => openLogWindow(real, { tab, player: true })
     });
   }
+  entries.push({
+    id: "tips", group: title, label: `${title}: ${localize("SCLS.Sample.Tips")}`,
+    open: () => openSampleHtml({ moduleId: MODULE_ID, id: "tips", title: localize("SCLS.Sample.Tips"), width: 560, body: tipListHtml(MODULE_ID) })
+  });
   // Cards, texts and questions are built again on every render, so they follow the translations while one types.
   const chat = (id, label, content, options = {}) => entries.push({
     id, label, group: localize("SCLS.Sample.Chat"),

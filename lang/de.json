@@ -704,5 +704,12 @@
   "SCLS.Sample.DiscordSession": "Sitzungsbericht für Discord",
   "SCLS.Sample.Markdown": "Export als Markdown",
   "SCLS.Sample.Questions": "Rückfragen",
-  "SCLS.Sample.ShareImage": "Bild des Kampfes"
+  "SCLS.Sample.ShareImage": "Bild des Kampfes",
+  "SCLS.Tips.offCombat": "Auch Schaden und Heilung zwischen den Kämpfen werden mitgeschrieben. Du findest sie unter „Spielabende“.",
+  "SCLS.Tips.sessionPost": "Unter „Spielabende“ stellt „Im Chat posten“ den ganzen Abend als eine Zusammenfassung in den Chat.",
+  "SCLS.Tips.discord": "„Für Discord kopieren“ macht aus dem Kampf fertigen Text für deinen Server, bei langen Berichten in mehreren Teilen.",
+  "SCLS.Tips.journal": "„Journalbericht anlegen“ im Tab „Teilen“ legt den Kampf als Journaleintrag ab, den deine Spieler später nachlesen.",
+  "SCLS.Tips.image": "„Als Bild kopieren“ in der Zusammenfassung legt den Kampf als Bild in die Zwischenablage, bereit für Discord.",
+  "SCLS.Tips.endCard": "Die Karte am Kampfende siehst du zuerst allein. „Den Spielern zeigen“ stellt sie für alle in den Chat.",
+  "SCLS.Sample.Tips": "Tipps (Wusstest du?)"
 }

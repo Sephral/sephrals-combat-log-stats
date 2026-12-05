@@ -260,6 +260,7 @@ Excel with German regional settings expects semicolons in CSV files. Import the 
 | Credit line on Discord | world | Reports copied for Discord end with a small line that links to this module, on by default |
 | History retention days | world | Remove ended logs older than this, 0 keeps all |
 | Debug logging | you | Extra console output for troubleshooting |
+| Show tips (Did you know?) | you | A short tip at the top of the log window (GM) about a feature this browser has not used yet in this world, for example the post of a whole evening or the journal report. *Show me* opens the right tab and points at the button, the arrow shows the next tip, the cross hides a tip for good, *No tips* switches the line off. Nothing is sent anywhere |
 | Self test | GM | Checks the connection to Foundry and the game system and the stored combat logs |
 | Save debug file | GM | One file for bug reports about all of Sephral’s modules. See [Debug file](#debug-file) |
 
