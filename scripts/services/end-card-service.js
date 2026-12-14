@@ -157,7 +157,8 @@ export function renderEndCardHtml(data, { title = "", logId = "", systemId = "",
   const outsideCount = shareable ? Math.max(0, Math.floor(Number(outside) || 0)) : 0;
   if (outsideCount > 0) {
     const text = escapeHtml(plural(outsideCount, "SCLS.EndCard.OutsideOne", "SCLS.EndCard.OutsideOther"));
-    lines.push(`<li class="scls-endcard__outside"><button type="button" class="scls-endcard__outside-open" data-scls-log-id="${escapeHtml(logId)}" title="${escapeHtml(localize("SCLS.EndCard.OutsideOpen"))}">${text} <i class="fa-solid fa-arrow-up-right-from-square" inert></i></button></li>`);
+    // A no-break space keeps the icon with the last word, and the text stays one piece (the Translator finds it).
+    lines.push(`<li class="scls-endcard__outside"><button type="button" class="scls-endcard__outside-open" data-scls-log-id="${escapeHtml(logId)}" title="${escapeHtml(localize("SCLS.EndCard.OutsideOpen"))}">${text}&nbsp;<i class="fa-solid fa-arrow-up-right-from-square" inert></i></button></li>`);
   }
   if (data.story?.length && !data.quiet) {
     const rows = data.story.map((entry) => `<li>${escapeHtml(entry.text)}</li>`).join("");

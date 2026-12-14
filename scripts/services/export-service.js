@@ -135,7 +135,7 @@ function actionLines(events, participants, system = "") {
       const key = event.data?.duplicateOfEventId || event.id;
       if (key && seenDowns.has(key)) continue;
       if (key) seenDowns.add(key);
-      lines.push(roundLine(event.round, downSentence({ target: nameOf(targetId, event, true), state: downState(event) })));
+      lines.push(roundLine(event.round, downSentence({ target: nameOf(targetId, event, true), state: downState(event), system })));
     }
   }
   return lines;

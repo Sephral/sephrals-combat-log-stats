@@ -186,7 +186,8 @@ export class CombatLogService {
     if (!("round" in changed) && !("turn" in changed)) return this.saveAndCompute(log);
     const ledger = new CombatEventLedger(log);
     if ("round" in changed) ledger.combatEvent(EVENT_TYPES.ROUND_CHANGED, combat, { oldValue: previous?.round ?? null, newValue: combat.round });
-    if ("turn" in changed) ledger.combatEvent(EVENT_TYPES.TURN_CHANGED, combat, { oldValue: previous?.turn ?? null, newValue: combat.turn, combatantId: combat?.combatant?.id ?? "" });
+    // The turn of the planning phase or of a second action is no turn of its own (DSA 4.1)
+    if ("turn" in changed && !this.adapter.isBookkeepingCombatant?.(combat?.combatant)) ledger.combatEvent(EVENT_TYPES.TURN_CHANGED, combat, { oldValue: previous?.turn ?? null, newValue: combat.turn, combatantId: combat?.combatant?.id ?? "" });
     return this.saveAndCompute(log);
   }
 
@@ -210,6 +211,7 @@ export class CombatLogService {
   }
 
   async combatantCreated(combatant) {
+    if (this.adapter.isBookkeepingCombatant?.(combatant)) return null;
     const combat = combatant?.combat ?? game?.combat;
     const log = await this.ensureLogForCombat(combat);
     if (!log) return null;
@@ -236,6 +238,7 @@ export class CombatLogService {
   }
 
   async combatantUpdated(combatant, changed = {}) {
+    if (this.adapter.isBookkeepingCombatant?.(combatant)) return null;
     const combat = combatant?.combat ?? game?.combat;
     const log = this.activeLogs.get(combat?.id);
     if (!log) return null;
@@ -353,7 +356,7 @@ export class CombatLogService {
     const log = this.findLogForMessage(message);
     if (!log) return null;
     const combat = this.findCombatForLog(log);
-    const speakerParticipant = this.findParticipantForSpeaker(log, message?.speaker);
+    const speakerParticipant = this.findParticipantForSpeaker(log, this.messageSpeaker(message));
     const whispered = Boolean(message?.whisper?.length);
     // Chat text is not stored: the log can be read by every client, whispers included.
     new CombatEventLedger(log).append({
@@ -440,6 +443,7 @@ export class CombatLogService {
     if (!message?.id) return null;
     this.debugTrace.add("updateChatMessage", messageTrace(message, changed));
     if (this.adapter.rollsChanged(changed)) await this.recordAddedRolls(message);
+    if (this.adapter.readUndo?.(message, changed)) return this.undoApplication(message);
     const confirmed = this.adapter.readConfirmation?.(message, changed);
     if (typeof confirmed !== "boolean") return null;
     const touched = [];
@@ -450,6 +454,32 @@ export class CombatLogService {
       action.data[confirmed ? "confirmedAt" : "reversedAt"] = isoNow();
       this.resolvePlannedCandidates(log, action, { reversal: !confirmed });
       this.finalizeConfirmedAction(log, action, { reversal: !confirmed });
+      touched.push(await this.saveAndCompute(log));
+    }
+    return touched;
+  }
+
+  // A system that lets the GM take applied damage back (DSA 4.1): the application and the hit points that came back are
+  // no damage and no healing.
+  async undoApplication(message) {
+    const touched = [];
+    for (const log of this.activeLogs.values()) {
+      const applied = (log.events ?? []).filter((event) => !event.ignored && String(event.source?.id ?? "").startsWith(`${message.id}:application:`));
+      if (!applied.length) continue;
+      for (const event of applied) {
+        event.ignored = true;
+        event.data.undone = true;
+        const amount = Math.abs(Number(event.data?.amount) || 0);
+        const target = event.data?.targetCombatantId;
+        // The hit points came back a moment before the flag was set: the newest matching healing change
+        const back = [...log.events].reverse().find((other) => other.type === EVENT_TYPES.RESOURCE_DELTA && !other.ignored && other.data?.targetCombatantId === target
+          && other.data?.interpretedAs === RESOURCE_INTERPRETATIONS.HEALING && Math.abs(Number(other.data?.delta) || 0) === amount);
+        if (back) {
+          back.ignored = true;
+          back.data.interpretedAs = RESOURCE_INTERPRETATIONS.IGNORED;
+          back.data.notes = "Hit points that came back with an undone damage card.";
+        }
+      }
       touched.push(await this.saveAndCompute(log));
     }
     return touched;
@@ -509,9 +539,14 @@ export class CombatLogService {
     });
   }
 
+  // Who a message speaks for. Systems may know better than the message (DSA 4.1's damage card has no speaker).
+  messageSpeaker(message) {
+    return this.adapter.messageSpeaker?.(message) ?? message?.speaker;
+  }
+
   // The fingerprint tells a replaced roll of a card from the one recorded before.
   rollEventFields(log, message, combat, roll, index) {
-    const sourceParticipant = this.findParticipantForSpeaker(log, message?.speaker);
+    const sourceParticipant = this.findParticipantForSpeaker(log, this.messageSpeaker(message));
     const targets = this.resolveMessageTargets(log, this.adapter.extractMessageTargets(message));
     const classification = this.adapter.classifyRoll(roll, message);
     return {
@@ -519,8 +554,8 @@ export class CombatLogService {
       round: combat?.round ?? null,
       turn: combat?.turn ?? null,
       combatantId: sourceParticipant?.combatantId ?? "",
-      actorUuid: sourceParticipant?.actorUuid ?? (message?.speaker?.actor ? `Actor.${message.speaker.actor}` : ""),
-      tokenUuid: sourceParticipant?.tokenUuid ?? speakerTokenUuid(message?.speaker),
+      actorUuid: sourceParticipant?.actorUuid ?? (this.messageSpeaker(message)?.actor ? `Actor.${this.messageSpeaker(message).actor}` : ""),
+      tokenUuid: sourceParticipant?.tokenUuid ?? speakerTokenUuid(this.messageSpeaker(message)),
       userId: messageAuthorId(message),
       visibility: message?.whisper?.length ? "gm" : "public",
       confidence: classification.confidence,
@@ -544,8 +579,11 @@ export class CombatLogService {
     const events = [];
     for (const application of applications) {
       const target = this.findParticipantForChatApplication(log, application);
+      // A system may know who dealt the damage (DSA 4.1: the card is spoken by the one who took it)
+      const named = application.sourceSpeaker ? this.findParticipantForSpeaker(log, application.sourceSpeaker) : null;
+      const from = named ?? sourceParticipant;
       // Without a known speaker the source stays empty; the target never "deals" its own damage.
-      const source = sourceParticipant && sourceParticipant.combatantId !== target?.combatantId ? sourceParticipant : null;
+      const source = from && from.combatantId !== target?.combatantId ? from : null;
       events.push(ledger.append({
         type: application.type,
         round: combat?.round ?? null,
@@ -564,7 +602,9 @@ export class CombatLogService {
           targetActorUuid: target?.actorUuid ?? application.targetActorUuid ?? "",
           targetTokenUuid: target?.tokenUuid ?? application.targetTokenUuid ?? "",
           targetName: target?.name ?? application.targetName ?? "",
-          extractionReason: application.reason ?? "chatApplication"
+          extractionReason: application.reason ?? "chatApplication",
+          // Wounds that came with the damage (DSA 4.1)
+          ...(application.wounds > 0 ? { wounds: Number(application.wounds) } : {})
         }
       }));
     }
@@ -586,7 +626,7 @@ export class CombatLogService {
     const delta = [...(log.events ?? [])].reverse().find((event) => {
       if (event.type !== EVENT_TYPES.RESOURCE_DELTA || event.ignored || event.data?.duplicateOfEventId) return false;
       if (event.data?.interpretedAs !== wanted || event.data?.targetCombatantId !== target) return false;
-      if (!/hp\.value$|health\.value$/.test(String(event.data?.resourcePath ?? ""))) return false;
+      if (!/(hp|health|vitality)\.value$/.test(String(event.data?.resourcePath ?? ""))) return false;
       if (Math.abs(Number(event.data?.delta ?? 0)) !== amount) return false;
       const time = new Date(event.createdAt).getTime();
       return Number.isFinite(time) && Number.isFinite(appliedTime) && Math.abs(appliedTime - time) <= this.correlation.windowMs;
@@ -598,6 +638,9 @@ export class CombatLogService {
       applied.combatantId = source.combatantId;
       applied.actorUuid = source.actorUuid ?? "";
       applied.tokenUuid = source.tokenUuid ?? "";
+    }
+    // The card keeps what the correlated roll knows about the action, also where the system named the source itself
+    if (source) {
       applied.data.actionName ||= delta.data?.actionName ?? "";
       applied.data.actionKind ||= delta.data?.actionKind ?? "";
     }

@@ -955,7 +955,7 @@ function roundActions(event, participants, appliedMessages) {
   const actor = source?.name ?? "-";
   const target = participantName(participants, targetId, event.data?.targetName ?? "-");
   const amount = eventAmount(event);
-  const detail = actionName(event);
+  const detail = [actionName(event), woundsText(event)].filter(Boolean).join(" · ");
   const rows = [];
   if (isResourceDelta(event) && isMoraleEvent(event)) {
     const targetSide = participants.byCombatantId.get(targetId)?.side ?? SIDES.UNKNOWN;
@@ -1002,6 +1002,13 @@ function roundActions(event, participants, appliedMessages) {
     case EVENT_TYPES.ROLL_ATTACK:
       if (event.data?.isCritical) return [actionRow(event, "roll", side, actor, target, 0, localize("SCLS.Protocol.CriticalHit"), detail)];
       if (event.data?.isFumble) return [actionRow(event, "roll", side, actor, target, 0, localize("SCLS.Protocol.Fumble"), detail)];
+      // Systems that tell whether the attack succeeded (DSA 4.1) show it
+      if (event.data?.outcome) return [actionRow(event, "roll", side, actor, target !== "-" ? target : (event.data?.targetNames?.[0] ?? "-"), 0, localize(event.data.outcome === "success" ? "SCLS.Protocol.AttackHit" : "SCLS.Protocol.AttackMiss"), detail)];
+      return [];
+    case EVENT_TYPES.ROLL_OTHER:
+      // A parry or a dodge (DSA 4.1)
+      if (event.data?.defense === "none") return [actionRow(event, "roll", side, actor, "-", 0, localize("SCLS.Protocol.NoDefense"), detail)];
+      if (event.data?.defense && event.data?.outcome) return [actionRow(event, "roll", side, actor, "-", 0, localize(`SCLS.Protocol.${event.data.defense === "dodge" ? "Dodge" : "Parry"}${event.data.outcome === "success" ? "Success" : "Failed"}`), detail)];
       return [];
     case EVENT_TYPES.ROLL_DAMAGE:
     case EVENT_TYPES.ROLL_HEALING:
@@ -1016,6 +1023,12 @@ function roundActions(event, participants, appliedMessages) {
     default:
       return [];
   }
+}
+
+// "1 wound" for the damage cards of systems with wounds (DSA 4.1).
+function woundsText(event) {
+  const count = Number(event?.data?.wounds) || 0;
+  return count > 0 ? (count === 1 ? localize("SCLS.Protocol.WoundOne") : format("SCLS.Protocol.WoundOther", { count })) : "";
 }
 
 function correctionVerb(event) {

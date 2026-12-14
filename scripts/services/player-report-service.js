@@ -714,7 +714,8 @@ function downLine(ctx, down) {
     source: down.sourceId ? nameOf(ctx, down.sourceId) : "",
     target: nameOf(ctx, down.targetId, TARGET_FALLBACK),
     action: down.sourceId ? actionOf(ctx, ...down.events) : "",
-    state: down.events.map(downState).find(Boolean) ?? ""
+    state: down.events.map(downState).find(Boolean) ?? "",
+    system: ctx.system
   }));
 }
 
@@ -751,14 +752,14 @@ export function controlSentence({ source = "", target = "", effect = "" } = {}) 
 }
 
 // state is the Crucible state reached (weakened, dead, broken, insane). Without it the sentence speaks of 0 HP.
-export function downSentence({ source = "", target = "", action = "", state = "" } = {}) {
+export function downSentence({ source = "", target = "", action = "", state = "", system = "" } = {}) {
   if (state) {
     const data = { source, target, action, state: localize(`SCLS.Crucible.StateText.${state}`) };
     if (!source) return format("SCLS.Crucible.Report.Down.Plain", data);
     return format(action ? "SCLS.Crucible.Report.Down.BySourceWith" : "SCLS.Crucible.Report.Down.BySource", data);
   }
-  if (!source) return format("SCLS.Report.Down.Plain", { target });
-  return format(action ? "SCLS.Report.Down.BySourceWith" : "SCLS.Report.Down.BySource", { source, target, action });
+  if (!source) return format(termKey(system, "SCLS.Report.Down.Plain"), { target });
+  return format(termKey(system, action ? "SCLS.Report.Down.BySourceWith" : "SCLS.Report.Down.BySource"), { source, target, action });
 }
 
 export function formatNumber(value) {

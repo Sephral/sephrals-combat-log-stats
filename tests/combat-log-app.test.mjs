@@ -500,6 +500,7 @@ test("Crucible and award keys exist in both languages and follow the text rules"
   assert.deepEqual(own("de"), own("en"));
   const { SYSTEM_TERM_KEYS } = await import("../scripts/services/system-terms.js");
   for (const key of SYSTEM_TERM_KEYS.crucible) assert.ok(key.replace(/^SCLS\./, "SCLS.Crucible.") in languages.en, key);
+  for (const key of SYSTEM_TERM_KEYS["dsa-41"]) assert.ok(key.replace(/^SCLS\./, "SCLS.Dsa.") in languages.en && key.replace(/^SCLS\./, "SCLS.Dsa.") in languages.de, key);
   for (const language of ["en", "de"]) {
     for (const key of own(language)) {
       const value = languages[language][key];

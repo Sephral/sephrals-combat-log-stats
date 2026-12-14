@@ -195,7 +195,11 @@ function wireEndCardAlbumHint(root) {
   const title = root?.querySelector?.(".scls-endcard__title");
   if (!title || !root.querySelector(".scls-endcard__share") || title.querySelector(".sephrals-partner-hint")) return;
   const hint = partnerHint(MODULE_ID, "sephrals-campaign-album");
-  if (hint) title.insertAdjacentHTML("beforeend", hint);
+  if (!hint) return;
+  // A no-break space keeps the icon with the last word (it never wraps to a line of its own), and the title text
+  // stays one piece (the Translator finds it).
+  title.textContent = `${title.textContent.trimEnd()}\u00a0`;
+  title.insertAdjacentHTML("beforeend", hint);
 }
 
 // The line about the log outside of combat opens the Sessions tab at that block. GMs only, like the log itself.

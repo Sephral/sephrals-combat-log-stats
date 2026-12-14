@@ -178,7 +178,8 @@ export function naturalRollShare(event) {
   const terms = dice.map((die) => ({ faces: Number(die?.faces) || 0, results: (die?.results ?? []).map(Number).filter(Number.isFinite) })).filter((die) => die.faces > 1 && die.results.length);
   if (!terms.length) return null;
   const d20 = terms.filter((die) => die.faces === 20);
-  if (d20.length) return d20.length === 1 && d20[0].results.length === 1 ? (d20[0].results[0] - 1) / 19 : null;
+  // A system where a low die is the good one (DSA 4.1) marks its rolls
+  if (d20.length) return d20.length === 1 && d20[0].results.length === 1 ? (event?.data?.lowIsGood ? (20 - d20[0].results[0]) / 19 : (d20[0].results[0] - 1) / 19) : null;
   let rolled = 0;
   let best = 0;
   for (const die of terms) {

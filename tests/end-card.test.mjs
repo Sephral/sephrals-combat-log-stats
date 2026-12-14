@@ -325,10 +325,10 @@ test("the GM card tells about the log outside of combat and opens it, the shared
   settings.set(`${MODULE_ID}.${SETTINGS.ENABLE_PLAYER_SHARING}`, true);
   posted.length = 0;
   await postEndCard(fightLog(), { mode: END_CARD_MODES.GM, outside: 3 });
-  assert.ok(posted[0].content.includes("Also tonight outside of fights: 3 entries"));
+  assert.ok(posted[0].content.replace(/<[^>]+>/g, "").includes("Also tonight outside of fights: 3 entries"));
   assert.ok(posted[0].content.includes("scls-endcard__outside-open"));
   await postEndCard(fightLog(), { mode: END_CARD_MODES.GM, outside: 1 });
-  assert.ok(posted[1].content.includes("Also tonight outside of fights: 1 entry "));
+  assert.match(posted[1].content.replace(/<[^>]+>/g, ""), /Also tonight outside of fights: 1 entry&nbsp;/, "a no-break space keeps the icon with the word");
   await postEndCard(fightLog(), { mode: END_CARD_MODES.GM, outside: 0 });
   assert.ok(!posted[2].content.includes("outside of fights"));
   await postEndCard(fightLog(), { mode: END_CARD_MODES.EVERYONE, outside: 4 });

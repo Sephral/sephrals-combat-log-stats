@@ -70,7 +70,8 @@ export function sideForDisposition(disposition) {
 }
 
 export function createCombatLog(combat, adapter, now = isoNow()) {
-  const combatants = Array.from(combat?.combatants ?? []);
+  // Bookkeeping combatants of a system (the planning phase and second actions of DSA 4.1) are no participants
+  const combatants = Array.from(combat?.combatants ?? []).filter((combatant) => !adapter?.isBookkeepingCombatant?.(combatant));
   const participants = combatants.map((combatant) => snapshotParticipant(combatant, adapter));
   const initialSnapshots = Object.fromEntries(participants.map((participant) => [participant.combatantId, cloneData(participant.initialResources)]));
   return {
