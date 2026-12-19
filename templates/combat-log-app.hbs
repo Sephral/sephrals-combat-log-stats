@@ -309,7 +309,7 @@
       {{#if dprRows.length}}
       <div class="scls-table-scroll">
       <table class="scls-table scls-table--wide">
-        <thead><tr>{{#each dprColumns}}<th><button type="button" class="scls-sort-button {{#if this.active}}is-active{{/if}}" data-action="sortDpr" data-sort-key="{{this.key}}" title="{{this.label}}"><span>{{this.label}}</span><i class="{{this.icon}}" aria-hidden="true"></i></button></th>{{/each}}</tr></thead>
+        <thead><tr>{{#each dprColumns}}<th><button type="button" class="scls-sort-button {{#if this.active}}is-active{{/if}}" data-action="sortDpr" data-sort-key="{{this.key}}" title="{{this.label}}"><span>{{this.short}}</span><i class="{{this.icon}}" aria-hidden="true"></i></button></th>{{/each}}</tr></thead>
         <tbody>
           {{#each dprRows}}
           <tr class="scls-side--{{this.side}}"><td><span class="scls-combatant-cell"><img class="scls-avatar--tiny" src="{{this.img}}" alt="">{{this.name}}</span></td><td>{{this.sideLabel}}</td><td>{{this.damageAppliedNet}}</td><td>{{this.damageTakenNet}}</td><td>{{this.healing}}</td><td>{{this.martial}}</td><td>{{this.ranged}}</td><td>{{this.magic}}</td><td>{{this.control}}</td><td>{{this.takedowns}}</td><td>{{this.downed}}</td>{{#if ../showMorale}}<td>{{this.moraleDamageDealt}}</td>{{/if}}<td>{{this.netDPR}}</td></tr>

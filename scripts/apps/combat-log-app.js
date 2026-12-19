@@ -1183,10 +1183,10 @@ function dprRows(log) {
 }
 
 const DPR_COLUMNS = Object.freeze([
-  { key: "name", labelKey: "SCLS.Label.Combatant", type: "string" },
+  { key: "name", labelKey: "SCLS.Label.Combatant", shortKey: "SCLS.Label.CombatantShort", type: "string" },
   { key: "side", labelKey: "SCLS.Label.Side", type: "string" },
-  { key: "damageAppliedNet", labelKey: "SCLS.Label.DamageDealt", type: "number" },
-  { key: "damageTakenNet", labelKey: "SCLS.Label.DamageTaken", type: "number" },
+  { key: "damageAppliedNet", labelKey: "SCLS.Label.DamageDealt", shortKey: "SCLS.Label.DamageDealtShort", type: "number" },
+  { key: "damageTakenNet", labelKey: "SCLS.Label.DamageTaken", shortKey: "SCLS.Label.DamageTakenShort", type: "number" },
   { key: "healing", labelKey: "SCLS.Label.Healing", type: "number" },
   { key: "martial", labelKey: "SCLS.Label.Martial", type: "number" },
   { key: "ranged", labelKey: "SCLS.Label.Ranged", type: "number" },
@@ -1195,7 +1195,7 @@ const DPR_COLUMNS = Object.freeze([
   { key: "takedowns", labelKey: "SCLS.Label.Takedowns", type: "number" },
   { key: "downed", labelKey: "SCLS.Label.Downed", type: "number" },
   { key: "moraleDamageDealt", labelKey: "SCLS.Label.MoraleDamage", type: "number", morale: true },
-  { key: "netDPR", labelKey: "SCLS.Label.NetDPR", type: "number" }
+  { key: "netDPR", labelKey: "SCLS.Label.NetDPR", shortKey: "SCLS.Label.NetDPRShort", type: "number" }
 ]);
 
 // The morale column only appears in Crucible logs.
@@ -1205,6 +1205,8 @@ function dprColumns(sort = {}, { morale = false } = {}) {
     return {
       ...column,
       label: localize(column.labelKey),
+      // headings stay narrow, the full words are in the tooltip
+      short: localize(column.shortKey ?? column.labelKey),
       active,
       direction: active ? sort.direction : "",
       icon: active && sort.direction === "asc" ? "fa-solid fa-arrow-up-wide-short" : "fa-solid fa-arrow-down-wide-short"

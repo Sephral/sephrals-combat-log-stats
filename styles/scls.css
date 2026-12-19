@@ -288,6 +288,12 @@
   padding-inline: 0.2rem;
 }
 
+/* headings stay on one line, the table scrolls instead */
+.scls-table--wide th,
+.scls-table--wide th .scls-sort-button {
+  white-space: nowrap;
+}
+
 .scls-table--wide .scls-sort-button {
   padding-inline: 0;
   gap: 0.2rem;
