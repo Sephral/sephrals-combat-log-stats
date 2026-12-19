@@ -274,6 +274,25 @@
   min-width: 38rem;
 }
 
+/* many columns: tighter cells, and a scroll bar rather than a cut column in a narrow window */
+.scls-table-scroll {
+  overflow-x: auto;
+}
+
+.scls-table--wide {
+  font-size: 0.9em;
+}
+
+.scls-table--wide th,
+.scls-table--wide td {
+  padding-inline: 0.2rem;
+}
+
+.scls-table--wide .scls-sort-button {
+  padding-inline: 0;
+  gap: 0.2rem;
+}
+
 .scls-table th {
   color: var(--scls-muted);
   font-size: 0.76rem;

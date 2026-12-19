@@ -307,7 +307,8 @@
         <div class="scls-metric"><span>{{sclsLocalize "SCLS.Label.DprMethod"}}</span><strong>{{dprMethodLabel}}</strong></div>
       </div>
       {{#if dprRows.length}}
-      <table class="scls-table">
+      <div class="scls-table-scroll">
+      <table class="scls-table scls-table--wide">
         <thead><tr>{{#each dprColumns}}<th><button type="button" class="scls-sort-button {{#if this.active}}is-active{{/if}}" data-action="sortDpr" data-sort-key="{{this.key}}" title="{{this.label}}"><span>{{this.label}}</span><i class="{{this.icon}}" aria-hidden="true"></i></button></th>{{/each}}</tr></thead>
         <tbody>
           {{#each dprRows}}
@@ -315,6 +316,7 @@
           {{/each}}
         </tbody>
       </table>
+      </div>
       {{else}}
       <p class="scls-muted">{{sclsLocalize "SCLS.Label.NoParticipants"}}</p>
       {{/if}}
