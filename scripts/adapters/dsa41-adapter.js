@@ -198,7 +198,8 @@ export class Dsa41SystemAdapter extends GenericSystemAdapter {
       targetTokenUuid: uuidTargets(String(event?.actorUuid ?? "")).tokenUuids[0] ?? (speaker.scene && speaker.token ? `Scene.${speaker.scene}.Token.${speaker.token}` : ""),
       targetName: name,
       wounds,
-      sourceSpeaker: this.damageSpeaker(speaker),
+      // damage over time, spells and poisons name who is behind them; an attack is found by its damage roll
+      sourceSpeaker: speakerOfUuid(event?.sourceActorUuid) ?? this.damageSpeaker(speaker),
       reason: "dsaDamageTaken"
     }];
   }
@@ -209,6 +210,15 @@ export class Dsa41SystemAdapter extends GenericSystemAdapter {
 
 export function isBookkeeping(flags = {}) {
   return flags?.isPlanningPhase === true || Boolean(flags?.isSecondActionFor);
+}
+
+// "Actor.x" or "Scene.s.Token.t.Actor.x" as the speaker of a chat message
+export function speakerOfUuid(uuid) {
+  const text = String(uuid ?? "");
+  const actor = /(?:^|\.)Actor\.([^.]+)$/.exec(text)?.[1];
+  if (!actor) return null;
+  const token = /^Scene\.([^.]+)\.Token\.([^.]+)\./.exec(text);
+  return token ? { actor, scene: token[1], token: token[2] } : { actor };
 }
 
 function firstRoll(message) {
