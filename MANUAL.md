@@ -92,6 +92,7 @@ The Sessions tab adds up the fights of one game session, or of all sessions at o
 
 * **Totals:** fights, rounds, time in combat, damage and healing of all combatants, enemies defeated, party members down and critical hits. Time in combat leaves out breaks of more than 30 minutes.
 * **Party vs. enemies:** damage dealt, damage per round, damage taken, healing, how often each side went down, critical hits, fumbles and control plays, side by side with the party's share as a bar. In Crucible morale damage as well.
+* **Neutral combatants:** a combatant with a neutral token counts as an enemy of the fight as soon as damage passes between them and the party, in either direction. So bandits whose tokens nobody changed are counted too. Set another side in the Participants tab and it stays.
 * **Damage per fight:** a chart of the party's and the enemies' damage in every fight of the session. With *All sessions* it shows one pair of columns per session.
 * **Party members:** every party member with fights, damage dealt, damage per round, damage taken, healing, takedowns, times downed and critical hits over all selected fights. A character counts as the same member in every fight through its actor.
 * **Awards:** the awards of the fights, for the whole session.
@@ -268,7 +269,6 @@ Excel with German regional settings expects semicolons in CSV files. Import the 
 
 Run the self test after every update of Foundry or the game system. When a newer version than the tested one is installed, the GM gets a notice once.
 
-## Debug file
 ## Module tools
 
 When Sephral's modules bring more than two tools, one button in the token controls on the left collects them: *Sephral’s Module Tools* (grid icon). A click opens a small window that lists every tool by name, sorted into categories. With many modules it has a tab for each category, a search and the tools used last. It only shows what this user may use.
@@ -277,6 +277,7 @@ The star behind a name keeps a tool in the bar, right below the button, and anot
 
 Arrow keys move through the list, Enter opens a tool and Escape closes the window. With one or two tools there is no such button, and the modules keep their own buttons in the bar.
 
+## Debug file
 
 For bug reports, the GM saves one file about all of Sephral’s modules in this world: `Save debug file` in the module settings, or `Save Debug File (Sephral’s Modules)` in the context menu of a chat message. It holds the versions of Foundry, the system and the active modules, the settings of the modules and what they recorded, for Combat Log & Stats the running and stored logs in short and the log events a chat message led to. The detailed debug log of a fight stays in the Sharing tab of the combat log window (see [Export](#export)). Macros call `game.modules.get("sephrals-combat-log-stats").api.saveDebugFile()`.
 

@@ -4,7 +4,7 @@ import { closeCurrentSegment, createCombatLog, createSessionSegment, snapshotPar
 import { getSetting } from "../settings.js";
 import { cloneData, debugLog, getProperty, isGM, isoNow, isTrackingGM } from "../utils.js";
 import { CombatEventLedger } from "./event-ledger.js";
-import { isResourceDelta } from "./event-insights.js";
+import { isResourceDelta, neutralOpponents } from "./event-insights.js";
 import { CombatLogPersistenceService } from "./persistence-service.js";
 import { CombatStatsService } from "./stats-service.js";
 import { CorrelationService } from "./correlation-service.js";
@@ -248,7 +248,7 @@ export class CombatLogService {
       // Keep what the GM set by hand and the starting resources.
       Object.assign(participant, fresh, {
         initialResources: participant.initialResources,
-        side: participant.sideLocked ? participant.side : fresh.side,
+        side: participant.sideLocked || participant.sideFought && fresh.side === SIDES.NEUTRAL ? participant.side : fresh.side,
         sideLocked: Boolean(participant.sideLocked)
       });
     }
@@ -1209,6 +1209,7 @@ export class CombatLogService {
   // Computes the stats right away and writes the store shortly after; bursts of events share one write.
   // Players never save: their window only reads logs (see player-view-service.js).
   async saveAndCompute(log, { immediate = false } = {}) {
+    for (const participant of neutralOpponents(log?.participants, log?.events)) Object.assign(participant, { side: SIDES.HOSTILE, sideFought: true });
     log.computed = CombatStatsService.compute(log, this.statsOptions());
     if (!isGM()) {
       console.warn(`${MODULE_ID} | Only a GM can save combat logs.`);

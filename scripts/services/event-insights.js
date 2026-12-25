@@ -1,4 +1,4 @@
-import { ACTION_STATUS, EVENT_TYPES, RESOURCE_INTERPRETATIONS, RESOURCE_POOLS } from "../constants.js";
+import { ACTION_STATUS, EVENT_TYPES, RESOURCE_INTERPRETATIONS, RESOURCE_POOLS, SIDES } from "../constants.js";
 
 // Shared reading of combat log events for the stats, the log window, player reports and exports.
 // Events written since 1.0 carry structured fields (actionName, actionKind, control, targetDowned,
@@ -90,6 +90,28 @@ export function targetCombatantId(event) {
 export function isDamageApplied(event) {
   if ([EVENT_TYPES.DAMAGE_APPLIED, EVENT_TYPES.DAMAGE_MANUAL_ADDED].includes(event?.type)) return true;
   return isResourceDelta(event) && event?.data?.interpretedAs === RESOURCE_INTERPRETATIONS.DAMAGE;
+}
+
+// The neutral participants who fight the party in this log: they hurt one of its members or were hurt by one. Many
+// tokens of bandits stay neutral because nobody changes them before the fight. A side the GM picked by hand stays.
+export function neutralOpponents(participants, events) {
+  const party = new Set();
+  const neutral = new Map();
+  for (const participant of participants ?? []) {
+    if (!participant?.combatantId) continue;
+    if (participant.side === SIDES.FRIENDLY) party.add(String(participant.combatantId));
+    else if (participant.side === SIDES.NEUTRAL && !participant.sideLocked) neutral.set(String(participant.combatantId), participant);
+  }
+  const found = new Set();
+  if (!neutral.size || !party.size) return [];
+  for (const event of events ?? []) {
+    if (event?.ignored || event?.data?.reversed || !isDamageApplied(event)) continue;
+    const source = sourceCombatantId(event);
+    const target = targetCombatantId(event);
+    if (neutral.has(source) && party.has(target)) found.add(neutral.get(source));
+    if (neutral.has(target) && party.has(source)) found.add(neutral.get(target));
+  }
+  return [...found];
 }
 
 export function isDamageDealt(event) {

@@ -97,6 +97,33 @@ test("a condition put on an enemy during a hero's turn counts as the hero's cont
   assert.equal(log.events[0].confidence, CONFIDENCE.PROBABLE);
 });
 
+test("a neutral combatant who fights the party becomes an enemy of the fight", async () => {
+  const service = new CombatLogService({ persistDelayMs: 0 });
+  service.persistence.saveLog = async (log) => log;
+  const { log } = effectFixture();
+  const extra = ["bandit", "merchant", "ally"].map((id) => ({ combatantId: id, name: id, side: "neutral" }));
+  extra[2].sideLocked = true;
+  log.participants.push(...extra);
+  const hit = (id, source, target, more = {}) => ({ id, type: EVENT_TYPES.RESOURCE_DELTA, combatantId: source || target, round: 1, data: { delta: -4, oldValue: 4, newValue: 0, targetDowned: true, interpretedAs: RESOURCE_INTERPRETATIONS.DAMAGE, ...(source ? { attribution: "systemApplied", sourceCombatantId: source } : {}), targetCombatantId: target, ...more } });
+  log.events.push(hit("a", "foe", "merchant"), hit("b", "hero", "ally"), hit("c", "", "bandit", { delta: -1, newValue: 3, targetDowned: false }));
+
+  await service.saveAndCompute(log);
+  assert.deepEqual(extra.map((entry) => entry.side), ["neutral", "neutral", "neutral"]);
+
+  log.events.push(hit("d", "hero", "bandit"));
+  await service.saveAndCompute(log);
+  assert.deepEqual(extra.map((entry) => entry.side), ["hostile", "neutral", "neutral"]);
+  assert.equal(log.computed.summary.enemiesDefeated, 1);
+
+  // A token update keeps the side, a side the GM gives to the token counts
+  const combat = game.combats.contents[0];
+  service.activeLogs.set(combat.id, log);
+  await service.combatantUpdated({ id: "bandit", name: "bandit", token: { disposition: 0 }, combat }, {});
+  assert.equal(log.participants.find((entry) => entry.combatantId === "bandit").side, "hostile");
+  await service.combatantUpdated({ id: "bandit", name: "bandit", token: { disposition: 1 }, combat }, {});
+  assert.equal(log.participants.find((entry) => entry.combatantId === "bandit").side, "friendly");
+});
+
 test("automatic states and item effects are no control plays", async () => {
   const service = new CombatLogService({ persistDelayMs: 0 });
   service.persistence.saveLog = async (log) => log;
