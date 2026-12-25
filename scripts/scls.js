@@ -4,6 +4,7 @@ import { CombatLogService } from "./services/combat-log-service.js";
 import { registerDebug } from "./debug.js";
 import { saveDebugFile } from "./debug-file.mjs";
 import { partnerHint, registerHubModule } from "./hub.mjs";
+import { registerTools } from "./menu.mjs";
 import { canViewCombatLogs } from "./services/player-view-service.js";
 import { needsShareChoice, shareChoiceHtml, shareEndCard } from "./services/end-card-service.js";
 import { canPostImage, runShareImage } from "./services/share-image-actions.js";
@@ -325,6 +326,7 @@ function applyPlayerAccessChange() {
 
 Hooks.once("init", () => {
   registerHubModule({ moduleId: MODULE_ID, tested: TESTED_VERSIONS });
+  registerTools(MODULE_ID, { tools: [{ control: TOOL_NAME, title: () => localize("SCLS.SceneTool.Menu"), category: "lookup", order: 20 }] });
   registerTips(MODULE_ID, logTips());
   registerSettings();
   registerDebug(() => combatLogService);
