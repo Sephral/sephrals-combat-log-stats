@@ -41,9 +41,13 @@
   background: linear-gradient(135deg, rgba(95, 141, 211, 0.12), rgba(101, 169, 129, 0.06));
 }
 
-.scls-header h2,
-.scls-panel h3 {
+.scls-header h2 {
   margin: 0;
+}
+
+/* buttons, cards and lists follow the heading directly */
+.scls-panel h3 {
+  margin: 0 0 0.6rem;
 }
 
 .scls-title-block {
@@ -1594,7 +1598,7 @@ p.scls-share-status.is-shared {
 }
 
 .scls-session-outside {
-  margin: 0.25rem 0 0;
+  margin: 0.25rem 0 0.6rem;
 }
 
 .scls-tabs .scls-tab-badge {
