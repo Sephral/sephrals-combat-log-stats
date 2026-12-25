@@ -16,7 +16,11 @@ import { countRoundStory } from "./story-usage.js";
 const MAX_NAMES = 4;
 // A hero who stayed up counts as a close call below this share of the maximum hit points (when the maximum is known).
 const CLOSE_CALL_RATIO = 0.35;
-const HEALTH_PATH = /(^|\.)(hp|health)\.value$/;
+const HEALTH_PATH = /(^|\.)(hp|health|vitality)\.value$/;
+const MAXIMUM_PATH = /(^|\.)(hp|vitality)\.max$/;
+
+// The maximum hit points in a stored snapshot ({"system.attributes.hp.max": 30}), NaN where it holds none.
+const maximumOf = (resources) => Number(Object.entries(resources ?? {}).find(([path]) => MAXIMUM_PATH.test(path))?.[1]);
 
 /**
  * The two highlights that need single events: the biggest single hit of the party and the closest call of a hero.
@@ -147,12 +151,15 @@ export function endCardLines(data, systemId = "") {
   return lines;
 }
 
+// Every line of the card ends like a sentence.
+const ended = (line) => /[.!?…]$/.test(line) ? line : `${line}.`;
+
 /**
  * The chat card: title, the lines and a button that opens the full report (wired in scls.js). The GM card also
  * offers to share it with the players.
  */
 export function renderEndCardHtml(data, { title = "", logId = "", systemId = "", shareable = false, shared = false, outside = 0 } = {}) {
-  const lines = endCardLines(data, systemId).map((line) => `<li>${escapeHtml(line)}</li>`);
+  const lines = endCardLines(data, systemId).map((line) => `<li>${escapeHtml(ended(line))}</li>`);
   // The log outside of combat is for the GM: only the whispered card tells about it, and opens it.
   const outsideCount = shareable ? Math.max(0, Math.floor(Number(outside) || 0)) : 0;
   if (outsideCount > 0) {
@@ -161,7 +168,7 @@ export function renderEndCardHtml(data, { title = "", logId = "", systemId = "",
     lines.push(`<li class="scls-endcard__outside"><button type="button" class="scls-endcard__outside-open" data-scls-log-id="${escapeHtml(logId)}" title="${escapeHtml(localize("SCLS.EndCard.OutsideOpen"))}">${text}&nbsp;<i class="fa-solid fa-arrow-up-right-from-square" inert></i></button></li>`);
   }
   if (data.story?.length && !data.quiet) {
-    const rows = data.story.map((entry) => `<li>${escapeHtml(entry.text)}</li>`).join("");
+    const rows = data.story.map((entry) => `<li>${escapeHtml(ended(entry.text))}</li>`).join("");
     lines.push(`<li class="scls-endcard__story"><strong>${escapeHtml(localize("SCLS.EndCard.Story"))}</strong><ul>${rows}</ul></li>`);
   }
   const items = lines.join("");
@@ -194,7 +201,7 @@ export function buildEndCard(log, { statsOptions = {}, everyone = false, countSt
   const span = fightSpan(log);
   // Single events (biggest hit, close call) are action detail: players get them where their report names single actions.
   const detail = !everyone || ACTION_DETAIL_MODES.has(share.shareMode);
-  const maxOf = new Map((log.participants ?? []).map((entry) => [String(entry.combatantId ?? ""), Number(entry.finalResources?.["system.attributes.hp.max"])]));
+  const maxOf = new Map((log.participants ?? []).map((entry) => [String(entry.combatantId ?? ""), maximumOf(entry.finalResources)]));
   const highlights = detail ? endCardHighlights(source?.events ?? [], source?.participants ?? [], { maxHp: (id) => maxOf.get(id) ?? null }) : null;
   // The course of the fight: sentences by the same rules as the player view of this fight (single actions only where
   // the share mode names them, enemy numbers only where they are shared).

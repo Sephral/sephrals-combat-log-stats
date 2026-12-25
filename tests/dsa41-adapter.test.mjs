@@ -189,6 +189,9 @@ test("vitality and the danger bar", () => {
   assert.equal(adapter.readVitals(actor(5, { statuses: new Set(["kampfunfaehig"]) })).down, true);
   assert.equal(adapter.readVitals({ system: {} }), null);
   assert.deepEqual(adapter.getResourcePaths(), ["system.base.resources.vitality.value", "system.base.resources.vitality.max"]);
+  // No LeP left takes a combatant out of the fight, a lower maximum does not
+  assert.equal(adapter.isHitPointPath("system.base.resources.vitality.value"), true);
+  assert.equal(adapter.isHitPointPath("system.base.resources.vitality.max"), false);
 });
 
 test("the planning phase and second actions are no fighters", () => {

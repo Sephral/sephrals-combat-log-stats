@@ -24,6 +24,32 @@ import {
 // Wide enough for all tabs with their labels in one row in English and German (measured: German needs 1155 px in
 // v14, 1130 px in v13). A narrower window shows the tabs as icons (fitTabs).
 const DEFAULT_POSITION = { width: 1200, height: 760 };
+// Below this width the window gets hard to read and takes the room it needs, also over the sidebar.
+const MIN_WIDTH = 820;
+const EDGE = 12;
+
+/**
+ * Where a new window opens: beside the open sidebar, so that the combat tracker stays free for the next fight. It
+ * gets narrower where a small screen asks for it.
+ * @param {{width: number, height: number}} screen
+ * @param {number|null} sidebarLeft   The left edge of the sidebar, null when it is folded away
+ * @returns {{width: number, height: number, left?: number}}
+ */
+export function openingPosition(screen, sidebarLeft = null) {
+  const position = { width: DEFAULT_POSITION.width, height: Math.min(DEFAULT_POSITION.height, screen.height - 2 * EDGE) };
+  if (!sidebarLeft || sidebarLeft - 2 * EDGE < MIN_WIDTH) return position;
+  position.width = Math.min(position.width, sidebarLeft - 2 * EDGE);
+  // In the middle of the screen as usual, moved to the left only as far as the sidebar needs
+  position.left = Math.round(Math.min((screen.width - position.width) / 2, sidebarLeft - EDGE - position.width));
+  return position;
+}
+
+function sidebarEdge() {
+  const sidebar = globalThis.ui?.sidebar;
+  if (!sidebar?.expanded) return null;
+  return globalThis.document?.getElementById("sidebar")?.getBoundingClientRect().left || null;
+}
+
 const MANUAL_TYPES = [EVENT_TYPES.DAMAGE_MANUAL_ADDED, EVENT_TYPES.DAMAGE_MANUAL_REDUCED, EVENT_TYPES.HEALING_MANUAL_ADDED, EVENT_TYPES.HEALING_MANUAL_REDUCED];
 
 export class CombatLogApp extends foundry.applications.api.ApplicationV2 {
@@ -67,7 +93,8 @@ export class CombatLogApp extends foundry.applications.api.ApplicationV2 {
   };
 
   constructor(service, logId = null, options = {}) {
-    super({ ...options, position: { ...DEFAULT_POSITION, ...(options.position ?? {}) } });
+    const screen = { width: globalThis.innerWidth || 1920, height: globalThis.innerHeight || 1080 };
+    super({ ...options, position: { ...openingPosition(screen, sidebarEdge()), ...(options.position ?? {}) } });
     this.service = service;
     this.logId = logId;
     this.activeTab = logId ? "summary" : "history";

@@ -275,7 +275,7 @@ function reportContext(log, share, { markNames = false } = {}) {
     participants,
     events,
     entries: events.map((event, index) => eventEntry(event, index)),
-    downs: downIncidents(events),
+    downs: downIncidents(events, (id) => participants.get(id)?.side === SIDES.HOSTILE),
     privateRollIds,
     stats: log?.computed ?? {}
   };

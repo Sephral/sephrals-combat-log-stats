@@ -1635,6 +1635,7 @@ p.scls-share-status.is-shared {
   align-items: center;
   gap: 0.5rem;
   margin: 0.25rem 0.5rem;
+  color: var(--color-text-primary, inherit);
   font-size: 0.78rem;
   line-height: 1.2;
 }

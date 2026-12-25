@@ -703,7 +703,7 @@ export class CombatLogService {
       const planned = applicationSource || typeof this.adapter.extractPlannedAction !== "function" ? null : this.matchPlannedOutcome(log, participant, deltas);
       const updateEvents = [];
       for (const delta of deltas) {
-        const isHpValue = delta.resourcePath.endsWith("hp.value");
+        const isHpValue = this.adapter.isHitPointPath(delta.resourcePath);
         // Temporary hit points that soak a system damage application count as damage.
         if (application && !application.reversal && delta.interpretedAs === RESOURCE_INTERPRETATIONS.TEMP_HP_LOSS) {
           delta.interpretedAs = RESOURCE_INTERPRETATIONS.DAMAGE;

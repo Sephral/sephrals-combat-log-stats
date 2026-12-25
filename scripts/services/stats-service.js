@@ -100,7 +100,7 @@ export class CombatStatsService {
     // Undone action cards (Crucible) keep their numbers in balance through the reversal, but are no hit and no critical.
     const undoneCards = reversedCardMessageIds(log.events ?? []);
     // A combatant goes down once until it is back up (Crucible: broken, then dead, is one defeat).
-    const freshDown = downTracker();
+    const freshDown = downTracker((id) => bucketFor(id)?.side === SIDES.HOSTILE, log.events ?? []);
     // What each combatant added per round, so a reduction can be taken back where the damage was done.
     const sourceRounds = new Map();
     const reductions = [];

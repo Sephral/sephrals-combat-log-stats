@@ -162,3 +162,27 @@ test("round count is recomputed from ledger events instead of stale computed sum
   assert.equal(result.summary.rounds, 2);
   assert.equal(result.dpr.partyDPR, 6);
 });
+
+test("an enemy marked with the skull is defeated once, before or after its hit points run out", () => {
+  const participants = [
+    { combatantId: "hero", actorUuid: "Actor.hero", name: "Hero", side: "friendly" },
+    { combatantId: "f1", actorUuid: "Actor.f1", name: "Foe 1", side: "hostile" },
+    { combatantId: "f2", actorUuid: "Actor.f2", name: "Foe 2", side: "hostile" },
+    { combatantId: "f3", actorUuid: "Actor.f3", name: "Foe 3", side: "hostile" }
+  ];
+  const skull = (combatantId, defeated) => ({ type: EVENT_TYPES.COMBATANT_UPDATED, combatantId, round: 1, confidence: CONFIDENCE.SAFE, data: { changed: { defeated } } });
+  const drop = (combatantId) => ({ type: EVENT_TYPES.RESOURCE_DELTA, combatantId, round: 1, confidence: CONFIDENCE.PROBABLE, data: { delta: -9, oldValue: 9, newValue: 0, targetDowned: true, targetCombatantId: combatantId, resourcePath: "system.attributes.hp.value", interpretedAs: RESOURCE_INTERPRETATIONS.DAMAGE } });
+  const compute = (events) => CombatStatsService.compute({ participants, events, computed: { summary: { rounds: 1 } } });
+
+  const result = compute([skull("f1", true), drop("f2"), skull("f2", true), skull("f3", true), drop("f3"), skull("hero", true)]);
+  assert.equal(result.summary.enemiesDefeated, 3);
+  assert.equal(result.summary.partyDowned, 0);
+  assert.equal(result.dpr.byCombatant.find((row) => row.id === "hero").takedowns, 0);
+  // Taken off again: a slip or a change of mind, no defeat. Set once more, it is one
+  assert.equal(compute([skull("f1", true), skull("f1", false)]).summary.enemiesDefeated, 0);
+  assert.equal(compute([skull("f1", true), skull("f2", true), skull("f1", false), skull("f1", true)]).summary.enemiesDefeated, 2);
+  // Gave up, came back and then fell
+  assert.equal(compute([skull("f1", true), skull("f1", false), skull("f1", true), drop("f1")]).summary.enemiesDefeated, 1);
+  // Another change of the combatant is no defeat
+  assert.equal(compute([{ ...skull("f1", true), data: { changed: { hidden: true } } }]).summary.enemiesDefeated, 0);
+});

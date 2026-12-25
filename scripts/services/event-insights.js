@@ -50,8 +50,29 @@ export function isSourceAttributed(event) {
   return Boolean(event?.data?.sourceCombatantId || event?.data?.sourceActorUuid || event?.data?.sourceTokenUuid);
 }
 
+// The skull in the combat tracker: true when it was set, false when it was taken off, null for every other event.
+export function skullChange(event) {
+  if (event?.type !== EVENT_TYPES.COMBATANT_UPDATED || !("defeated" in (event.data?.changed ?? {}))) return null;
+  return Boolean(event.data.changed.defeated);
+}
+
+// The skulls which the GM took off again later in the fight.
+function skullsTakenBack(events) {
+  const off = new Set();
+  const taken = new Set();
+  for (let i = events.length - 1; i >= 0; i -= 1) {
+    const skull = skullChange(events[i]);
+    if (skull === null) continue;
+    const id = targetCombatantId(events[i]);
+    if (!skull) off.add(id);
+    else if (off.delete(id)) taken.add(events[i]);
+  }
+  return taken;
+}
+
 // Combatant id of whoever caused the event, or "" when unknown.
 export function sourceCombatantId(event) {
+  if (skullChange(event) !== null) return "";
   if (isEffectEvent(event)) return String(event?.data?.sourceCombatantId ?? (event?.data?.targetCombatantId ? event?.combatantId : "") ?? "");
   if (isResourceDelta(event)) return isSourceAttributed(event) ? String(event?.combatantId ?? "") : "";
   return String(event?.combatantId ?? "");
@@ -60,6 +81,7 @@ export function sourceCombatantId(event) {
 // Combatant id of whoever was affected by the event, or "" when unknown.
 export function targetCombatantId(event) {
   if (event?.data?.targetCombatantId) return String(event.data.targetCombatantId);
+  if (skullChange(event) !== null) return String(event?.combatantId ?? "");
   if (isEffectEvent(event)) return String(event?.combatantId ?? "");
   if (isResourceDelta(event) && !isSourceAttributed(event)) return String(event?.combatantId ?? "");
   return "";
@@ -200,20 +222,32 @@ export function eventActors(event) {
 
 // Each drop to 0 HP once. A hit point change that confirms a chat application belongs to that application.
 // Crucible: a combatant that is already down in one pool (broken) and then drops in the other (dead) is one defeat.
-export function downIncidents(events) {
-  const fresh = downTracker();
+export function downIncidents(events, isFoe = () => false) {
+  const fresh = downTracker(isFoe, events);
   const counted = new Set(events.filter((event) => fresh(event)));
   return incidents(events, (event) => counted.has(event));
 }
 
 // Feed it every counted event in order; it answers true for a drop of a combatant that was not down yet.
 // A pool that rises above 0 again is back up, so a later drop counts again (dnd5e: down, healed, down again).
-export function downTracker() {
+// An enemy the GM marks with the skull in the tracker (it fled, gave up or fell to something the log does not see) is
+// defeated too, once, whether its hit points ran out before or after. isFoe tells the enemies by combatant id. A mark
+// that is taken off again was a slip or a change of mind and does not count: all events are needed to know that.
+export function downTracker(isFoe = () => false, events = []) {
   const down = new Map();
+  const takenBack = skullsTakenBack(events);
   return (event) => {
     const targetId = targetCombatantId(event) || (isResourceDelta(event) ? String(event?.combatantId ?? "") : "");
     if (!targetId) return false;
     const pools = down.get(targetId) ?? new Set();
+    const skull = skullChange(event);
+    if (skull !== null) {
+      if (!skull) pools.delete("skull");
+      if (!skull || pools.size || takenBack.has(event) || !isFoe(targetId)) return false;
+      pools.add("skull");
+      down.set(targetId, pools);
+      return true;
+    }
     if (isDowned(event)) {
       const fresh = pools.size === 0;
       pools.add(resourcePool(event));
@@ -244,7 +278,7 @@ export function rescueIncidents(events) {
   return incidents(events, (event, original) => {
     if (!isResourceDelta(event)) return false;
     const { oldValue, newValue, resourcePath = "" } = event.data ?? {};
-    if (oldValue === null || oldValue === undefined || oldValue === "" || Number(oldValue) !== 0 || !(Number(newValue) > 0)) return false;
+    if (oldValue === null || oldValue === undefined || oldValue === "" || Number(oldValue) > 0 || !(Number(newValue) > 0)) return false;
     if (/temp|max/i.test(String(resourcePath))) return false;
     return event.data?.interpretedAs === RESOURCE_INTERPRETATIONS.HEALING || Boolean(original && isHealingApplied(original));
   });

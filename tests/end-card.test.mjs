@@ -25,7 +25,7 @@ globalThis.ChatMessage = {
   }
 };
 
-const { applyShareChoice, endCardData, endCardHighlights, endCardLines, needsShareChoice, postEndCard, renderEndCardHtml, shareChoiceHtml, shareEndCard, worthACard } = await import("../scripts/services/end-card-service.js");
+const { applyShareChoice, buildEndCard, endCardData, endCardHighlights, endCardLines, needsShareChoice, postEndCard, renderEndCardHtml, shareChoiceHtml, shareEndCard, worthACard } = await import("../scripts/services/end-card-service.js");
 const { playerShareSettings } = await import("../scripts/services/player-view-service.js");
 const { PlayerReportService } = await import("../scripts/services/player-report-service.js");
 const { CombatStatsService } = await import("../scripts/services/stats-service.js");
@@ -328,7 +328,7 @@ test("the GM card tells about the log outside of combat and opens it, the shared
   assert.ok(posted[0].content.replace(/<[^>]+>/g, "").includes("Also tonight outside of fights: 3 entries"));
   assert.ok(posted[0].content.includes("scls-endcard__outside-open"));
   await postEndCard(fightLog(), { mode: END_CARD_MODES.GM, outside: 1 });
-  assert.match(posted[1].content.replace(/<[^>]+>/g, ""), /Also tonight outside of fights: 1 entry&nbsp;/, "a no-break space keeps the icon with the word");
+  assert.match(posted[1].content.replace(/<[^>]+>/g, ""), /Also tonight outside of fights: 1 entry\.&nbsp;/, "a no-break space keeps the icon with the word");
   await postEndCard(fightLog(), { mode: END_CARD_MODES.GM, outside: 0 });
   assert.ok(!posted[2].content.includes("outside of fights"));
   await postEndCard(fightLog(), { mode: END_CARD_MODES.EVERYONE, outside: 4 });
@@ -339,4 +339,26 @@ test("the GM card tells about the log outside of combat and opens it, the shared
     assert.ok(german[`SCLS.EndCard.${key}`], key);
     assert.ok(!/[;]| - | – /.test(german[`SCLS.EndCard.${key}`] + english[`SCLS.EndCard.${key}`]), key);
   }
+});
+
+test("the closest call works with the life points of a system that stores them elsewhere, and every line of the card ends like a sentence", () => {
+  const VITALITY = "system.base.resources.vitality";
+  const log = {
+    id: "log-dsa", systemId: "dsa-41", status: "ended", title: "Ambush", sessionSegments: [],
+    participants: [
+      { combatantId: "h", actorUuid: "Actor.h", name: "Hero", side: "friendly", finalResources: { [`${VITALITY}.value`]: 7, [`${VITALITY}.max`]: 46 } },
+      { combatantId: "f", actorUuid: "Actor.f", name: "Foe", side: "hostile", finalResources: null }
+    ],
+    events: [
+      { id: "e1", type: "resource.delta", round: 1, combatantId: "h", confidence: "safe", data: { delta: -39, oldValue: 46, newValue: 7, resourcePath: `${VITALITY}.value`, interpretedAs: "damage", targetCombatantId: "h", targetDowned: false } },
+      { id: "e2", type: "combatant.updated", round: 1, combatantId: "f", confidence: "safe", data: { changed: { defeated: true } } }
+    ],
+    computed: {}
+  };
+  log.computed = CombatStatsService.compute(log);
+  const data = buildEndCard(log);
+  assert.deepEqual(data.closeCall, { name: "Hero", kind: "low", hp: 7 });
+  assert.equal(data.defeated, 1);
+  const items = renderEndCardHtml(data, { systemId: "dsa-41" }).match(/<li>[^<]+<\/li>/g);
+  assert.ok(items.length >= 3 && items.every((item) => item.endsWith(".</li>")), JSON.stringify(items));
 });

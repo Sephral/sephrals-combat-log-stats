@@ -117,7 +117,7 @@ The Corrections tab lists every hit point change the log could not explain. The 
 
 ## Summary card at the end of a fight
 
-When a tracked fight ends, a short card appears in the chat: how long it lasted, who did the most damage, the biggest single hit (who, how much and with which action if known), critical hits and fumbles of the party, who went down, the closest call (a hero who went down and got back up, or stayed up with 35 percent of the maximum hit points or less, only where the maximum is known), how many enemies were defeated and how much was healed. A button opens the full report of that fight in the log window. Lines without anything to say are left out, and a fight that lasted one round without anything happening gets no card.
+When a tracked fight ends, a short card appears in the chat: how long it lasted, who did the most damage, the biggest single hit (who, how much and with which action if known), critical hits and fumbles of the party, who went down, the closest call (a hero who went down and got back up, or stayed up with 35 percent of the maximum hit points or less, only where the maximum is known), how many enemies were defeated and how much was healed. An enemy counts as defeated when its hit points run out or when you mark it with the skull in the combat tracker. A skull you take off again does not count. A button opens the full report of that fight in the log window. Lines without anything to say are left out, and a fight that lasted one round without anything happening gets no card.
 
 *Summary card when a fight ends* picks who gets it:
 
@@ -240,7 +240,7 @@ Excel with German regional settings expects semicolons in CSV files. Import the 
 | Language | you | Follow Foundry, German or English |
 | Track combats automatically | world | Start a log for every combat |
 | Resume active combats after reload | world | Continue running logs after a reload |
-| Open report when combat ends | you | Open the summary at the end of a combat |
+| Open report when combat ends | you | Open the summary at the end of a combat, beside the sidebar so that the combat tracker stays free. Off: only the card in the chat |
 | Name on the fight picture | world | Small line with the name of the module at the bottom of the picture of a fight (on by default) |
 | Summary card when a fight ends | world | Short card in the chat: whisper to the GM (default), everyone or off |
 | One sentence per round | world | A sentence for every round in the Round Log and on the summary card, on by default |

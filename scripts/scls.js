@@ -43,6 +43,16 @@ export function openCombatLog(logId = null, { tab = null, outside = false } = {}
   return combatLogApp;
 }
 
+// The report waits, a question does not: a dialog that the end of the fight brought up (loot, experience) stays on top.
+async function openAfterFight(logId) {
+  const app = openCombatLog(logId);
+  if (!app) return;
+  const open = [...(foundry.applications.instances?.values?.() ?? [])];
+  const questions = open.filter((other) => other instanceof foundry.applications.api.DialogV2 && other.rendered);
+  await app.render?.({ force: true });
+  for (const question of questions) question.bringToFront?.();
+}
+
 function injectCombatTrackerButton(_app, html) {
   if (!canViewCombatLogs()) return;
   const root = html?.[0] ?? html;
@@ -76,7 +86,7 @@ function registerHooks() {
   Hooks.on("deleteCombat", track(async (combat) => {
     const log = await combatLogService.deleteCombat(combat);
     if (log) countFeature(MODULE_ID, "combatLogged");
-    if (log && getSetting(SETTINGS.SHOW_SUMMARY_ON_COMBAT_END, true)) openCombatLog(log.id);
+    if (log && getSetting(SETTINGS.SHOW_SUMMARY_ON_COMBAT_END, true)) await openAfterFight(log.id);
   }));
 
   Hooks.on("createCombatant", track((combatant) => combatLogService.combatantCreated(combatant)));

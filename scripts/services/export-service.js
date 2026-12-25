@@ -53,7 +53,7 @@ function renderMarkdownExport(log) {
   const stats = log?.computed ?? {};
   const participants = new Map((log?.participants ?? []).filter((participant) => participant?.combatantId).map((participant) => [String(participant.combatantId), participant]));
   const events = (log?.events ?? []).filter((event) => event && !event.ignored);
-  const downs = downIncidents(events);
+  const downs = downIncidents(events, (id) => participants.get(id)?.side === SIDES.HOSTILE);
   const sideOf = (id) => participants.get(id)?.side ?? SIDES.UNKNOWN;
   const startedAt = formatDateTime(log?.startedAt);
   const system = String(log?.systemId ?? "");

@@ -71,7 +71,7 @@ export function roundFacts(events = [], participants = [], { detail = true, enem
     if (amount > 0 && known(sourceId)) roundOf(number).hits.push({ event, index, source: sourceId, target: known(targetId) ? targetId : "", amount });
   });
 
-  const downs = downIncidents(live).filter((incident) => !isUndone(incident.event, undone));
+  const downs = downIncidents(live, (id) => sideOf.get(id) === SIDES.HOSTILE).filter((incident) => !isUndone(incident.event, undone));
   const killingHits = new Set();
   for (const incident of downs) {
     const number = Number(incident.round) || 0;

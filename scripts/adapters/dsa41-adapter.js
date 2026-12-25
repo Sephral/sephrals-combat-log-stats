@@ -34,6 +34,11 @@ export class Dsa41SystemAdapter extends GenericSystemAdapter {
     return [`${VITALITY}.value`, `${VITALITY}.max`];
   }
 
+  // Nobody left LeP: a creature is dead, a hero unconscious. Both are out of the fight.
+  isHitPointPath(path) {
+    return path === `${VITALITY}.value`;
+  }
+
   // The LeP of an actor for the danger bar. Down is: no LeP left, or a status of the system that takes the actor out.
   readVitals(actor) {
     const hp = numberOrNull(getProperty(actor, `${VITALITY}.value`));

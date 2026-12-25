@@ -9,6 +9,11 @@ export class GenericSystemAdapter {
     return ["system.attributes.hp.value", "system.attributes.hp.temp", "system.attributes.hp.tempmax", "system.attributes.hp.max"];
   }
 
+  // The value that takes a combatant down when it reaches 0.
+  isHitPointPath(path) {
+    return String(path).endsWith("hp.value");
+  }
+
   // Current and maximum hit points of an actor for the danger bar: { hp, max, down }, null when the actor has none.
   readVitals(actor) {
     const hp = numberOrNull(getProperty(actor, "system.attributes.hp.value"));

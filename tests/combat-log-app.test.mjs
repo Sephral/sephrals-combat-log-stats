@@ -13,7 +13,7 @@ globalThis.Hooks = {
   }
 };
 
-const { CombatLogApp, __test__ } = await import("../scripts/apps/combat-log-app.js");
+const { CombatLogApp, openingPosition, __test__ } = await import("../scripts/apps/combat-log-app.js");
 
 test("correction candidates include unclear, corrected and unattributed hit point changes", () => {
   const result = __test__.correctionEvents({
@@ -596,4 +596,16 @@ test("combat round totals follow the statistics, so damage without a known sourc
   assert.equal(result[0].heroDamage, 11);
   assert.equal(result[0].foeDamage, 0);
   assert.match(result[0].summary, /11/);
+});
+
+test("the window opens beside the sidebar", () => {
+  // room for the full width: moved to the left as far as needed
+  assert.deepEqual(openingPosition({ width: 1920, height: 1080 }, 1572), { width: 1200, height: 760, left: 360 });
+  assert.deepEqual(openingPosition({ width: 1700, height: 900 }, 1352), { width: 1200, height: 760, left: 140 });
+  // a smaller screen: narrower, and it still ends before the sidebar
+  const small = openingPosition({ width: 1366, height: 768 }, 1018);
+  assert.deepEqual(small, { width: 994, height: 744, left: 12 });
+  // a folded sidebar, or too little room beside it: as before
+  assert.deepEqual(openingPosition({ width: 1920, height: 1080 }), { width: 1200, height: 760 });
+  assert.deepEqual(openingPosition({ width: 1024, height: 768 }, 676), { width: 1200, height: 744 });
 });
