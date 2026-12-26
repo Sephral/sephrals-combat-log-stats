@@ -892,6 +892,14 @@
   grid-column: span 2;
 }
 
+/* a row of its own: a column is too narrow for the label in some fonts and languages */
+.scls-adjustment-form > button {
+  grid-column: 1 / -1;
+  justify-self: start;
+  width: auto;
+  white-space: nowrap;
+}
+
 .scls-status,
 .scls-shared-badge {
   display: inline-flex;
