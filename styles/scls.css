@@ -900,6 +900,16 @@
   white-space: nowrap;
 }
 
+/* corrections: the round and the change stay on one line, the name of the source is not cut off */
+[data-panel="corrections"] .scls-table td:first-child,
+[data-panel="corrections"] .scls-table td:nth-child(3) {
+  white-space: nowrap;
+}
+
+[data-panel="corrections"] .scls-table td:nth-child(5) select {
+  min-width: 8rem;
+}
+
 .scls-status,
 .scls-shared-badge {
   display: inline-flex;
